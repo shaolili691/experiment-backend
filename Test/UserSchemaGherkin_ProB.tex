@@ -1,0 +1,192 @@
+\documentclass{article}
+\usepackage{fuzz}
+\begin{document}
+
+\begin{zed}
+[USERID, USERNAME, EMAIL, PASSWORDHASH, ROLEID, DEPARTMENTID]
+USERSTATUS ::= active | inactive
+\end{zed}
+
+\begin{axdef}
+systemManager: ROLEID
+qa: DEPARTMENTID
+\end{axdef}
+
+\begin{schema}{UserManagementState}
+users: \power USERID
+userName: USERID \pfun USERNAME
+userEmail: USERID \pfun EMAIL
+passwordHash: USERID \pfun PASSWORDHASH
+userRole: USERID \pfun ROLEID
+userDepartment: USERID \pfun DEPARTMENTID
+userStatus: USERID \pfun USERSTATUS
+availableRoles: \power ROLEID
+availableDepartments: \power DEPARTMENTID
+\where
+users = \dom userName
+users = \dom userEmail
+users = \dom passwordHash
+users = \dom userRole
+users = \dom userDepartment
+users = \dom userStatus
+\ran userRole \subseteq availableRoles
+\ran userDepartment \subseteq availableDepartments
+\end{schema}
+
+\begin{schema}{InitUserManagement}
+UserManagementState'
+\where
+users' = \emptyset
+userName' = \emptyset
+userEmail' = \emptyset
+passwordHash' = \emptyset
+userRole' = \emptyset
+userDepartment' = \emptyset
+userStatus' = \emptyset
+availableRoles' = \{ systemManager \}
+availableDepartments' = \{ qa \}
+\end{schema}
+
+\begin{schema}{ListUsers}
+\Xi UserManagementState
+visibleUsers!: \power USERID
+\where
+visibleUsers! = users
+\end{schema}
+
+\begin{schema}{GetUserDetails}
+\Xi UserManagementState
+uid?: USERID
+name!: USERNAME
+email!: EMAIL
+role!: ROLEID
+department!: DEPARTMENTID
+status!: USERSTATUS
+\where
+uid? \in users
+name! = userName~uid?
+email! = userEmail~uid?
+role! = userRole~uid?
+department! = userDepartment~uid?
+status! = userStatus~uid?
+\end{schema}
+
+\begin{schema}{CreateUser}
+\Delta UserManagementState
+uid?: USERID
+name?: USERNAME
+email?: EMAIL
+pwdHash?: PASSWORDHASH
+role?: ROLEID
+department?: DEPARTMENTID
+\where
+uid? \notin users
+role? \in availableRoles
+department? \in availableDepartments
+
+users' = users \cup \{ uid? \}
+userName' = userName \oplus \{ uid? \mapsto name? \}
+userEmail' = userEmail \oplus \{ uid? \mapsto email? \}
+passwordHash' = passwordHash \oplus \{ uid? \mapsto pwdHash? \}
+userRole' = userRole \oplus \{ uid? \mapsto role? \}
+userDepartment' = userDepartment \oplus \{ uid? \mapsto department? \}
+userStatus' = userStatus \oplus \{ uid? \mapsto active \}
+availableRoles' = availableRoles
+availableDepartments' = availableDepartments
+\end{schema}
+
+\begin{schema}{UpdateUserBasic}
+\Delta UserManagementState
+uid?: USERID
+name?: USERNAME
+email?: EMAIL
+role?: ROLEID
+department?: DEPARTMENTID
+status?: USERSTATUS
+\where
+uid? \in users
+role? \in availableRoles
+department? \in availableDepartments
+
+users' = users
+userName' = userName \oplus \{ uid? \mapsto name? \}
+userEmail' = userEmail \oplus \{ uid? \mapsto email? \}
+passwordHash' = passwordHash
+userRole' = userRole \oplus \{ uid? \mapsto role? \}
+userDepartment' = userDepartment \oplus \{ uid? \mapsto department? \}
+userStatus' = userStatus \oplus \{ uid? \mapsto status? \}
+availableRoles' = availableRoles
+availableDepartments' = availableDepartments
+\end{schema}
+
+\begin{schema}{UpdateUserPassword}
+\Delta UserManagementState
+uid?: USERID
+newPwdHash?: PASSWORDHASH
+\where
+uid? \in users
+
+users' = users
+userName' = userName
+userEmail' = userEmail
+passwordHash' = passwordHash \oplus \{ uid? \mapsto newPwdHash? \}
+userRole' = userRole
+userDepartment' = userDepartment
+userStatus' = userStatus
+availableRoles' = availableRoles
+availableDepartments' = availableDepartments
+\end{schema}
+
+\begin{schema}{DeleteUser}
+\Delta UserManagementState
+uid?: USERID
+\where
+uid? \in users
+
+users' = users \setminus \{ uid? \}
+userName' = \{ uid? \} \ndres userName
+userEmail' = \{ uid? \} \ndres userEmail
+passwordHash' = \{ uid? \} \ndres passwordHash
+userRole' = \{ uid? \} \ndres userRole
+userDepartment' = \{ uid? \} \ndres userDepartment
+userStatus' = \{ uid? \} \ndres userStatus
+availableRoles' = availableRoles
+availableDepartments' = availableDepartments
+\end{schema}
+
+\begin{schema}{BatchDeleteUsers}
+\Delta UserManagementState
+uids?: \power USERID
+\where
+uids? \subseteq users
+
+users' = users \setminus uids?
+userName' = uids? \ndres userName
+userEmail' = uids? \ndres userEmail
+passwordHash' = uids? \ndres passwordHash
+userRole' = uids? \ndres userRole
+userDepartment' = uids? \ndres userDepartment
+userStatus' = uids? \ndres userStatus
+availableRoles' = availableRoles
+availableDepartments' = availableDepartments
+\end{schema}
+
+\begin{schema}{SetUserStatus}
+\Delta UserManagementState
+uid?: USERID
+status?: USERSTATUS
+\where
+uid? \in users
+
+users' = users
+userName' = userName
+userEmail' = userEmail
+passwordHash' = passwordHash
+userRole' = userRole
+userDepartment' = userDepartment
+userStatus' = userStatus \oplus \{ uid? \mapsto status? \}
+availableRoles' = availableRoles
+availableDepartments' = availableDepartments
+\end{schema}
+
+\end{document}
